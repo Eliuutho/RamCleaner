@@ -1,0 +1,21 @@
+INFORMACIÓN IMPORTANTE ANTES DE INSTALAR
+
+Requisitos
+- Windows 10 u 11 (64 bits recomendado).
+- .NET Framework 4.x, incluido de serie en Windows 10 y 11. No se descarga nada.
+
+Qué hará este asistente
+1. Copiará RamCleaner en la carpeta que elija (por defecto: Archivos de programa\RamCleaner).
+2. Creará los accesos directos del menú Inicio (y del escritorio, si lo marca).
+3. Si marca "Iniciar con Windows", registrará las tareas programadas RamCleanerTray y CpuWatch en el Programador de tareas. Así el programa arranca con su sesión sin pedir UAC cada vez.
+4. Al terminar podrá abrir RamCleaner de inmediato: aparecerá un icono con el % de RAM en la bandeja del sistema.
+
+Componentes
+- RamCleaner (bandeja): obligatorio. Doble clic = limpiar ahora. Clic derecho = opciones.
+- CpuWatch: opcional. Vigila picos de CPU en segundo plano y los anota en CpuWatch.log.
+
+Actualizaciones
+RamCleaner avisa cuando hay una versión nueva (consulta GitHub al iniciar y cada 12 horas; no envía ningún dato). Actualizar es un clic: descarga el instalador, lo aplica en silencio y vuelve a abrirse con su configuración intacta. Puede desactivar el aviso desde el menú del icono. También puede ejecutar un instalador nuevo encima de la versión anterior en cualquier momento.
+
+Aviso sobre SmartScreen
+El instalador y los ejecutables no están firmados digitalmente, por lo que Windows SmartScreen puede mostrar una advertencia. El código fuente completo está publicado en https://github.com/Eliuutho/RamCleaner y puede compilarlo usted mismo con el compilador incluido en Windows.

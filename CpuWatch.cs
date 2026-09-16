@@ -5,8 +5,18 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
+
+// Metadatos del exe (pestaña "Detalles" en Propiedades). Mantener la version igual a AppInfo.Version en RamCleanerTray.cs.
+[assembly: AssemblyTitle("CpuWatch")]
+[assembly: AssemblyDescription("Vigilante de picos de CPU (parte de RamCleaner)")]
+[assembly: AssemblyCompany("Eliuutho")]
+[assembly: AssemblyProduct("RamCleaner")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Eliuutho - MIT License")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class CpuWatch
 {

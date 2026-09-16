@@ -1,5 +1,7 @@
 # Binarios compilados y artefactos locales
 *.exe
+build/
+installer/Output/
 RamCleaner.log
 config.ini
 CpuWatch.log

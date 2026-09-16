@@ -1,83 +1,142 @@
+<div align="center">
+
+<img src="installer/RamCleaner.ico" width="96" alt="RamCleaner">
+
 # RamCleaner
 
-**Mem Reduct-style RAM cleaner + CPU spike watcher for Windows 10/11, in pure C#.** No dependencies, no frameworks — it builds with the `csc.exe` compiler that ships with every Windows install. UI in Spanish.
+**Libera memoria RAM y vigila los picos de CPU en Windows 10/11. Ligero, sin dependencias, en español.**
 
-[![Release](https://img.shields.io/github/v/release/Eliuutho/RamCleaner?style=for-the-badge&logo=github&color=43B7E0)](https://github.com/Eliuutho/RamCleaner/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Eliuutho/RamCleaner/v1.0.0/total?style=for-the-badge&color=43B7E0)](https://github.com/Eliuutho/RamCleaner/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/github/v/release/Eliuutho/RamCleaner?style=for-the-badge&logo=github&color=43B7E0&label=Release)](https://github.com/Eliuutho/RamCleaner/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/Eliuutho/RamCleaner/total?style=for-the-badge&color=43B7E0&label=Descargas)](https://github.com/Eliuutho/RamCleaner/releases)
+[![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-43B7E0?style=for-the-badge)](LICENSE)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requisitos)
 
-## ⬇️ Descarga
+**[⬇️ Descargar RamCleaner-Setup.exe (última versión)](https://github.com/Eliuutho/RamCleaner/releases/latest/download/RamCleaner-Setup.exe)**
 
-- [RamCleanerTray.exe](https://github.com/Eliuutho/RamCleaner/releases/download/v1.0.0/RamCleanerTray.exe) — app de bandeja
-- [CpuWatch.exe](https://github.com/Eliuutho/RamCleaner/releases/download/v1.0.0/CpuWatch.exe) — vigilante de picos de CPU
-- [Web de la release](https://github.com/Eliuutho/RamCleaner/releases/tag/v1.0.0)
+*[English version below](#english)*
 
----
-
-
-## EN — Overview
-
-### RamCleanerTray.exe
-
-Tray app with a live RAM % icon (turns red above your threshold):
-
-- **Double-click** the icon = clean now; balloon shows how many MB were freed.
-- **Right-click menu**: choose what to clean (process working sets, standby list, low-priority standby list, modified page list, system file cache), auto-clean by usage threshold (80–95%) and/or interval (15/30/60 min), notification modes (always / **not while gaming** — uses `SHQueryUserNotificationState` / manual cleans only / never), and "Start with Windows".
-- When emptying working sets it **skips the foreground process**, so it never freezes the game you are playing.
-- `RamCleanerTray.exe -clean` = silent one-shot clean and exit, for scripts and scheduled tasks (same config and log).
-- Settings persist in `config.ini`; every clean is logged to `RamCleaner.log`.
-
-### CpuWatch.exe
-
-Headless CPU spike watcher: samples every 2 s and, when total CPU stays above the threshold (default 80% sustained 10 s), logs the **top 5 consumers** and the foreground process to `CpuWatch.log` — so unexplained background spikes get caught with a timestamp even when you are not looking. Spikes caused mostly by the app you are actively using are ignored (configurable in `CpuWatch.ini`).
-
-### Build
-
-```
-csc /nologo /optimize /codepage:65001 /target:winexe /win32manifest:app.manifest /out:RamCleanerTray.exe RamCleanerTray.cs
-csc /nologo /optimize /codepage:65001 /target:winexe /out:CpuWatch.exe CpuWatch.cs
-```
-
-(`csc` = `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`)
-
-### Install
-
-Put the exes and `instalar-tarea.ps1` in a permanent folder, then:
-
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File instalar-tarea.ps1
-```
-
-One UAC prompt: starts both tools and registers autostart tasks (no execution time limit, no UAC at logon). Purging the standby list requires administrator rights — that is why the tray's manifest requests elevation. Uninstall: "Salir" in the tray menu, delete the `RamCleanerTray` and `CpuWatch` tasks in Task Scheduler, delete the folder.
-
-> **Note:** binaries are unsigned; SmartScreen may warn on download. The full source is in this repo and builds with Windows' own compiler — audit and compile it yourself if you prefer.
+</div>
 
 ---
 
-## ES — Documentación
+## 🚀 Instalación en 1 minuto
 
-### Componentes
+1. **Descarga** el instalador: [RamCleaner-Setup.exe](https://github.com/Eliuutho/RamCleaner/releases/latest/download/RamCleaner-Setup.exe).
+2. **Doble clic** y sigue el asistente: acepta los términos, elige si quieres que arranque con Windows y pulsa **Instalar**.
+3. **Listo.** RamCleaner aparece junto al reloj (bandeja del sistema) mostrando el % de RAM en uso.
 
-- **RamCleanerTray.cs** — app residente de bandeja: icono con % de RAM en vivo (rojo al superar el umbral), doble clic = limpiar, menú con opciones de qué limpiar, auto-limpieza por umbral de uso y por intervalo, notificación con MB liberados (configurable: siempre / no durante juegos / solo manuales / nunca), "Iniciar con Windows" y config persistente en `config.ini`. Con `-clean` hace una limpieza silenciosa de un disparo y sale (para scripts y tareas programadas).
-- **CpuWatch.cs** — vigilante de picos de CPU: sin UI, muestrea cada 2 s y registra en `CpuWatch.log` qué procesos consumían cuando la CPU total supera el umbral de forma sostenida (config en `CpuWatch.ini`; omite picos causados mayormente por la app en primer plano, p. ej. un juego).
-- **app.manifest** — pide `requireAdministrator` (la purga de standby list lo exige).
-- **instalar-tarea.ps1** — instala ambos: los inicia ya y registra sus tareas de logon vía `Register-ScheduledTask`.
+No hay que configurar nada más. Si más adelante quieres quitarlo, se desinstala desde **Configuración → Aplicaciones** como cualquier programa.
 
-### Qué limpia
+> **Aviso de SmartScreen.** El instalador no está firmado digitalmente (la firma cuesta dinero), así que Windows puede mostrar *"Windows protegió tu PC"*. Pulsa **Más información → Ejecutar de todas formas**. El código es abierto y puedes revisarlo en este repositorio.
 
-| Opción | Mecanismo | Por defecto |
+---
+
+## 🖱️ Cómo se usa
+
+Todo se maneja desde el icono de la bandeja, al lado del reloj:
+
+| Acción | Qué hace |
+|---|---|
+| **Pasar el ratón** por el icono | Muestra la RAM en uso |
+| **Limpiar memoria ahora** | Libera RAM al instante |
+| **Qué limpiar** | Elige qué zonas de memoria se limpian |
+| **Limpieza automática** | Limpia sola al superar un % de RAM o cada cierto tiempo |
+| **Iniciar con Windows** | Activa o desactiva el arranque automático |
+| **Abrir log** | Ve el historial de limpiezas |
+| **Salir** | Cierra RamCleaner |
+
+Cada limpieza muestra una notificación con la memoria liberada.
+
+---
+
+## 📦 Qué incluye el instalador
+
+| Componente | Descripción | ¿Obligatorio? |
 |---|---|---|
-| Working sets de procesos | `EmptyWorkingSet` por proceso, **salta el proceso en primer plano** (no congela juegos) | ✅ |
-| Standby list | `NtSetSystemInformation(SystemMemoryListInformation, MemoryPurgeStandbyList)` | ✅ |
-| Standby list (baja prioridad) | ídem, comando 5 | ✅ |
-| Modified page list | ídem, comando 3 (escribe al pagefile) | ❌ |
-| Caché de archivos del sistema | `SetSystemFileCacheSize(-1, -1, 0)` | ❌ |
+| **RamCleaner** | El limpiador de RAM con icono en la bandeja | Sí |
+| **CpuWatch** | Vigilante en segundo plano: cuando la CPU se dispara, anota en un log qué programas la estaban consumiendo | No, es opcional |
 
-### Detalles de robustez
+Durante la instalación puedes elegir **Instalación completa** (ambos) o **Solo RamCleaner**.
 
-- `ChangeWindowMessageFilter(TaskbarCreated)` para que UIPI no deje al proceso elevado sin icono tras un reinicio de explorer o en la carrera del logon.
-- Tareas de arranque con `ExecutionTimeLimit = PT0S` (el default de `schtasks` mataría un proceso residente a las 72 h) y rutas entrecomilladas (soportan espacios).
-- Instancia única por mutex; handles de token cerrados; sin fuga de HICON en el redibujado del icono; notificaciones silenciadas en pantalla completa vía `SHQueryUserNotificationState`.
+El desinstalador cierra los programas, elimina las tareas de inicio automático y borra todos los archivos. No deja rastro.
 
-### Compilar e instalar
+---
 
-Igual que en la sección EN: compila con el `csc` de Windows y ejecuta `instalar-tarea.ps1` desde la carpeta definitiva. Los logs (`RamCleaner.log`, `CpuWatch.log`) quedan junto a los exes.
+## ❓ Preguntas frecuentes
+
+**¿Por qué pide permisos de administrador?**
+Para liberar la memoria del sistema Windows exige privilegios elevados. Es la misma razón por la que herramientas como Mem Reduct los piden.
+
+**¿Consume recursos?**
+Casi nada. Son dos ejecutables de unos 400 KB que usan las funciones nativas de Windows, sin frameworks ni dependencias externas.
+
+**¿Funciona en Windows 7 u 8?**
+No. Requiere Windows 10 o 11 (64 bits). El .NET Framework que usa ya viene incluido en esas versiones.
+
+**¿Y el archivo `instalar-tarea.ps1` que hay en el repositorio?**
+Solo sirve para el **modo portable** (usar los `.exe` sueltos sin instalador): crea la tarea programada que arranca RamCleaner con Windows. **Si usaste el instalador no lo necesitas**, el asistente ya se encarga de eso.
+
+**¿Dónde guarda la configuración?**
+En la propia carpeta del programa (`config.ini` y `RamCleaner.log`). Al desinstalar se borra todo.
+
+---
+
+## 🛠️ Para desarrolladores
+
+### Compilar los ejecutables
+
+No hace falta Visual Studio. Se compila con el `csc.exe` que trae Windows:
+
+```powershell
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+& $csc /nologo /optimize /codepage:65001 /target:winexe /win32manifest:app.manifest /win32icon:installer\RamCleaner.ico /out:RamCleanerTray.exe RamCleanerTray.cs
+& $csc /nologo /optimize /codepage:65001 /target:winexe /win32icon:installer\RamCleaner.ico /out:CpuWatch.exe CpuWatch.cs
+```
+
+### Compilar el instalador
+
+Requiere [Inno Setup 6](https://jrsoftware.org/isdl.php). Un solo comando genera el icono, las imágenes del asistente, los exes y el `Setup.exe`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+El resultado queda en `installer\Output\RamCleaner-Setup.exe`.
+
+### Estructura
+
+```
+RamCleanerTray.cs        Limpiador de RAM (icono de bandeja)
+CpuWatch.cs              Vigilante de picos de CPU
+app.manifest             Pide elevacion (requireAdministrator)
+instalar-tarea.ps1       Solo modo portable: tarea de inicio con Windows
+installer/
+  RamCleaner.iss         Script de Inno Setup (asistente, EULA, tareas, desinstalador)
+  build.ps1              Compila todo y genera el instalador
+  make-assets.ps1        Genera RamCleaner.ico y las imagenes del asistente
+  tareas.ps1             Lo usa el instalador para crear/quitar las tareas programadas
+  EULA.txt / EULA-en.txt Terminos y condiciones que muestra el asistente
+  INFO.txt / INFO-en.txt Pantalla de bienvenida del asistente
+```
+
+---
+
+<a id="english"></a>
+
+## 🇬🇧 English
+
+**RamCleaner** is a lightweight RAM cleaner and CPU spike watcher for Windows 10/11, written in pure C# with zero dependencies. The UI is in Spanish.
+
+**Install:** download [RamCleaner-Setup.exe](https://github.com/Eliuutho/RamCleaner/releases/latest/download/RamCleaner-Setup.exe), double-click, accept the terms, click *Install*. The tray icon next to the clock shows RAM usage; right-click it to clean, set up auto-clean or toggle start with Windows. Uninstall from *Settings → Apps* like any other program.
+
+The installer is unsigned, so SmartScreen may warn you. Click *More info → Run anyway*.
+
+**Build from source:** the executables compile with the `csc.exe` shipped with Windows (see commands above). The installer is built with `installer\build.ps1` and requires Inno Setup 6.
+
+---
+
+<div align="center">
+
+Hecho por [Eliuutho](https://github.com/Eliuutho) · Licencia [MIT](LICENSE)
+
+</div>

@@ -1,0 +1,66 @@
+END USER LICENSE AGREEMENT (EULA)
+RamCleaner 1.1.0
+Last updated: September 16, 2026
+
+Please read this agreement carefully before installing or using RamCleaner ("the Software"). By selecting "I accept the agreement" and installing the Software you agree to be bound by these terms. If you do not agree, cancel the installation.
+
+
+1. LICENSE
+
+The Software is open source and distributed under the MIT License (full text at the end of this document). You may use, copy, modify and redistribute it freely as long as you keep the copyright notice and this license. The source code is available at:
+
+    https://github.com/Eliuutho/RamCleaner
+
+
+2. WHAT THE SOFTWARE DOES
+
+- RamCleanerTray: system tray application that shows live RAM usage and frees memory manually or automatically (process working sets, standby list, modified page list and system file cache, depending on the chosen configuration).
+- CpuWatch (optional component): headless watcher that logs, in a local file, which processes were consuming CPU when a sustained spike occurs.
+
+
+3. ADMINISTRATOR PRIVILEGES
+
+Purging the Windows standby list requires administrator privileges. That is why the installer and RamCleanerTray request elevation (UAC). If you enable "Start with Windows", the installer registers scheduled tasks ("RamCleanerTray" and, if selected, "CpuWatch") so the Software starts with your session without a UAC prompt on every logon.
+
+
+4. UPDATES
+
+RamCleanerTray checks whether a new version exists when it starts (about 30 seconds later) and every 12 hours while running. To do so it performs a single request to the public GitHub API (api.github.com) for the project repository. If a new version is available you are notified through a balloon tip and a menu entry; the installer is downloaded and run only after you confirm. The update installs over the current version and keeps your settings. You can disable this check at any time from the tray icon menu: "Actualizaciones > Avisar cuando haya una versión nueva".
+
+
+5. PRIVACY
+
+The update check described in section 4 is the only Internet connection the Software makes. It sends no personal data and no identifier of your computer; GitHub receives only your IP address and the program name and version, as with any web page visit. The Software does not collect statistics and does not send any information to third parties. Settings (config.ini, CpuWatch.ini) and logs (RamCleaner.log, CpuWatch.log) are stored only in the installation folder. Logs may contain the names of processes that were running on your computer.
+
+
+6. USE AT YOUR OWN RISK
+
+Freeing memory or flushing system caches may cause some applications to respond slightly slower for a moment while they reload their data. The Software skips the foreground process so it does not interfere with games or other active applications, but you are responsible for the configuration you choose and for the consequences of its use.
+
+
+7. UNINSTALLING
+
+You can uninstall the Software from Windows "Settings > Apps" or through the "Uninstall RamCleaner" shortcut in the Start menu. Uninstalling closes running processes, removes the scheduled tasks and deletes the installed files, including settings and logs.
+
+
+8. NO WARRANTY AND LIMITATION OF LIABILITY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+
+9. TRADEMARKS
+
+Windows is a registered trademark of Microsoft Corporation. RamCleaner is an independent project and is not affiliated with or endorsed by Microsoft.
+
+
+-------------------------------------------------------------------------------
+MIT LICENSE
+-------------------------------------------------------------------------------
+
+Copyright (c) 2026 Eliuutho
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

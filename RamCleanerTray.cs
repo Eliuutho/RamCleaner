@@ -8,9 +8,104 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Text;
 using System.IO;
+using System.Net;
+using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+
+[assembly: AssemblyTitle("RamCleaner")]
+[assembly: AssemblyProduct("RamCleaner")]
+[assembly: AssemblyDescription("Limpiador de RAM residente para Windows")]
+[assembly: AssemblyCompany("Eliuutho")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Eliuutho - MIT License")]
+[assembly: AssemblyVersion(AppInfo.Version + ".0")]
+[assembly: AssemblyFileVersion(AppInfo.Version + ".0")]
+
+static class AppInfo
+{
+    // Única fuente de la versión: installer\build.ps1 la lee de aquí para nombrar y versionar el Setup.
+    public const string Version = "1.1.0";
+    public const string Repo = "https://github.com/Eliuutho/RamCleaner";
+}
+
+class UpdateInfo
+{
+    public Version Version;
+    public string DownloadUrl; // RamCleaner-Setup.exe del release; null si el release no lo trae
+    public string PageUrl;
+}
+
+// Comprueba si hay una versión nueva en GitHub Releases (API pública, sin autenticación).
+// Sin dependencias: el JSON se lee con regex. Solo se envía el User-Agent "RamCleaner/x.y.z".
+static class Updater
+{
+    const string LatestApi = "https://api.github.com/repos/Eliuutho/RamCleaner/releases/latest";
+    public const string SetupName = "RamCleaner-Setup.exe";
+    public static readonly Version Current = Norm(new Version(AppInfo.Version));
+
+    class TimeoutWebClient : WebClient
+    {
+        readonly int ms;
+        public TimeoutWebClient(int ms) { this.ms = ms; }
+        protected override WebRequest GetWebRequest(Uri address)
+        {
+            var r = base.GetWebRequest(address);
+            if (r != null) r.Timeout = ms;
+            return r;
+        }
+    }
+
+    static WebClient Client(int timeoutMs)
+    {
+        // .NET 4.5 no negocia TLS 1.2 por defecto y GitHub lo exige
+        ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+        var wc = new TimeoutWebClient(timeoutMs);
+        wc.Headers[HttpRequestHeader.UserAgent] = "RamCleaner/" + AppInfo.Version;
+        wc.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
+        wc.Encoding = Encoding.UTF8;
+        return wc;
+    }
+
+    static Version Norm(Version v)
+    {
+        return new Version(v.Major, v.Minor, v.Build < 0 ? 0 : v.Build, v.Revision < 0 ? 0 : v.Revision);
+    }
+
+    public static string Pretty(Version v) { return v.ToString(3); }
+
+    public static UpdateInfo FetchLatest()
+    {
+        string json;
+        using (var wc = Client(15000)) json = wc.DownloadString(LatestApi);
+        var tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([0-9]+(?:\\.[0-9]+){1,3})\"");
+        if (!tag.Success) return null;
+        var info = new UpdateInfo();
+        info.Version = Norm(new Version(tag.Groups[1].Value));
+        var url = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]*/" + Regex.Escape(SetupName) + ")\"");
+        info.DownloadUrl = url.Success ? url.Groups[1].Value : null;
+        var page = Regex.Match(json, "\"html_url\"\\s*:\\s*\"([^\"]*/releases/tag/[^\"]*)\"");
+        info.PageUrl = page.Success ? page.Groups[1].Value : AppInfo.Repo + "/releases/latest";
+        return info;
+    }
+
+    // Descarga el Setup a %TEMP% y comprueba que sea un ejecutable completo
+    public static string Download(string url)
+    {
+        string path = Path.Combine(Path.GetTempPath(), SetupName);
+        try { File.Delete(path); } catch { }
+        using (var wc = Client(180000)) wc.DownloadFile(url, path);
+        var fi = new FileInfo(path);
+        if (!fi.Exists || fi.Length < 200 * 1024) throw new IOException("descarga incompleta");
+        using (var fs = fi.OpenRead())
+        {
+            if (fs.ReadByte() != 'M' || fs.ReadByte() != 'Z') throw new IOException("el archivo descargado no es un ejecutable");
+        }
+        return path;
+    }
+}
 
 static class Native
 {
@@ -79,6 +174,7 @@ class Config
     public bool CleanModified = false;
     public bool CleanSysCache = false;
     public int Notif = 1; // 0=siempre, 1=no durante juegos, 2=solo manuales, 3=nunca
+    public bool UpdateCheck = true; // avisar cuando haya una versión nueva (consulta GitHub al iniciar y cada 12 h)
 
     static string CfgPath { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini"); } }
 
@@ -103,6 +199,7 @@ class Config
                     else if (k == "modified") c.CleanModified = v == "1";
                     else if (k == "syscache") c.CleanSysCache = v == "1";
                     else if (k == "notif" && int.TryParse(v, out n) && n >= 0 && n <= 3) c.Notif = n;
+                    else if (k == "actualizaciones") c.UpdateCheck = v == "1";
                 }
             }
         }
@@ -122,7 +219,8 @@ class Config
                 "standby_low=" + (CleanStandbyLow ? 1 : 0),
                 "modified=" + (CleanModified ? 1 : 0),
                 "syscache=" + (CleanSysCache ? 1 : 0),
-                "notif=" + Notif
+                "notif=" + Notif,
+                "actualizaciones=" + (UpdateCheck ? 1 : 0)
             });
         }
         catch { }
@@ -144,6 +242,11 @@ class TrayApp : ApplicationContext
     Config cfg;
     SynchronizationContext ui;
     ToolStripMenuItem miUsage;
+    ToolStripMenuItem miUpdate;
+    UpdateInfo available;
+    volatile bool checkingUpdate, updating;
+    bool balloonIsUpdate;
+    DateTime nextUpdateCheck = DateTime.UtcNow.AddSeconds(30); // no frenar el inicio de sesión
     IntPtr prevHIcon = IntPtr.Zero;
     Icon prevIcon;
     volatile bool cleaning;
@@ -172,6 +275,7 @@ class TrayApp : ApplicationContext
         notify.ContextMenuStrip = BuildMenu();
         notify.BalloonTipIcon = ToolTipIcon.Info;
         notify.DoubleClick += delegate { StartClean("manual"); };
+        notify.BalloonTipClicked += delegate { if (balloonIsUpdate) StartUpdate(); };
         notify.Visible = true;
 
         timer = new System.Windows.Forms.Timer();
@@ -184,6 +288,12 @@ class TrayApp : ApplicationContext
     ContextMenuStrip BuildMenu()
     {
         var menu = new ContextMenuStrip();
+
+        // Solo visible cuando hay una versión nueva
+        miUpdate = new ToolStripMenuItem("Actualizar RamCleaner", null, delegate { StartUpdate(); });
+        miUpdate.Font = new Font(miUpdate.Font, FontStyle.Bold);
+        miUpdate.Visible = false;
+        menu.Items.Add(miUpdate);
 
         miUsage = new ToolStripMenuItem("RAM: ...");
         miUsage.Enabled = false;
@@ -236,6 +346,13 @@ class TrayApp : ApplicationContext
         };
         menu.Items.Add(miStart);
 
+        var miUpd = new ToolStripMenuItem("Actualizaciones");
+        miUpd.DropDownItems.Add(new ToolStripMenuItem("Buscar actualizaciones ahora", null, delegate { CheckForUpdates(true); }));
+        miUpd.DropDownItems.Add(CheckItem("Avisar cuando haya una versión nueva", cfg.UpdateCheck, delegate(bool v) { cfg.UpdateCheck = v; }));
+        miUpd.DropDownItems.Add(new ToolStripSeparator());
+        miUpd.DropDownItems.Add(new ToolStripMenuItem("Acerca de RamCleaner " + AppInfo.Version, null, delegate { ShowAbout(); }));
+        menu.Items.Add(miUpd);
+
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Abrir log", null, delegate
         {
@@ -247,15 +364,135 @@ class TrayApp : ApplicationContext
             }
             catch { }
         }));
-        menu.Items.Add(new ToolStripMenuItem("Salir", null, delegate
-        {
-            timer.Stop();
-            notify.Visible = false;
-            notify.Dispose();
-            if (prevHIcon != IntPtr.Zero) Native.DestroyIcon(prevHIcon);
-            ExitThread();
-        }));
+        menu.Items.Add(new ToolStripMenuItem("Salir", null, delegate { Quit(); }));
         return menu;
+    }
+
+    void Quit()
+    {
+        timer.Stop();
+        notify.Visible = false;
+        notify.Dispose();
+        if (prevHIcon != IntPtr.Zero) Native.DestroyIcon(prevHIcon);
+        ExitThread();
+    }
+
+    void Balloon(string text, ToolTipIcon icon, bool isUpdate)
+    {
+        balloonIsUpdate = isUpdate;
+        notify.BalloonTipTitle = "RamCleaner";
+        notify.BalloonTipText = text;
+        notify.BalloonTipIcon = icon;
+        notify.ShowBalloonTip(isUpdate ? 10000 : 3000);
+    }
+
+    void ShowAbout()
+    {
+        var r = MessageBox.Show(
+            "RamCleaner " + AppInfo.Version + "\r\n" +
+            "Limpiador de RAM y vigilante de picos de CPU para Windows 10/11.\r\n\r\n" +
+            "Código abierto bajo licencia MIT.\r\n" + AppInfo.Repo + "\r\n\r\n" +
+            "¿Abrir la página del proyecto en el navegador?",
+            "Acerca de RamCleaner", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+        if (r == DialogResult.Yes) { try { Process.Start(AppInfo.Repo); } catch { } }
+    }
+
+    // ---------- actualizaciones ----------
+
+    void CheckForUpdates(bool manual)
+    {
+        if (checkingUpdate || updating) return;
+        checkingUpdate = true;
+        nextUpdateCheck = DateTime.UtcNow.AddHours(12);
+        ThreadPool.QueueUserWorkItem(delegate(object state)
+        {
+            UpdateInfo info = null;
+            string error = null;
+            try { info = Updater.FetchLatest(); }
+            catch (Exception ex) { error = ex.Message; }
+            ui.Post(delegate(object o)
+            {
+                checkingUpdate = false;
+                if (info == null)
+                {
+                    Log("[update] no se pudo comprobar: " + (error ?? "respuesta inesperada de GitHub"));
+                    if (manual) Balloon("No se pudo comprobar si hay actualizaciones. Revisa tu conexión a Internet.", ToolTipIcon.Warning, false);
+                    return;
+                }
+                if (info.Version > Updater.Current)
+                {
+                    available = info;
+                    miUpdate.Text = "Actualizar a RamCleaner " + Updater.Pretty(info.Version);
+                    miUpdate.Enabled = true;
+                    miUpdate.Visible = true;
+                    Log("[update] disponible " + Updater.Pretty(info.Version) + " (actual " + AppInfo.Version + ")");
+                    Balloon("Hay una versión nueva: " + Updater.Pretty(info.Version) + ". Haz clic aquí para actualizar.", ToolTipIcon.Info, true);
+                }
+                else if (manual)
+                {
+                    Balloon("Ya tienes la última versión (" + AppInfo.Version + ").", ToolTipIcon.Info, false);
+                }
+            }, null);
+        });
+    }
+
+    // Descarga el Setup nuevo y lo ejecuta en modo silencioso: cierra esta instancia,
+    // reemplaza los archivos conservando config.ini y vuelve a abrir RamCleaner.
+    void StartUpdate()
+    {
+        if (updating || available == null) return;
+        if (available.DownloadUrl == null)
+        {
+            try { Process.Start(available.PageUrl); } catch { }
+            return;
+        }
+        var r = MessageBox.Show(
+            "Se descargará RamCleaner " + Updater.Pretty(available.Version) + " desde GitHub y se instalará sobre la versión actual.\r\n" +
+            "RamCleaner se cerrará un momento y volverá a abrirse solo. Tu configuración se conserva.\r\n\r\n" +
+            "¿Continuar?",
+            "Actualizar RamCleaner", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (r != DialogResult.Yes) return;
+
+        updating = true;
+        miUpdate.Enabled = false;
+        miUpdate.Text = "Descargando actualización...";
+        string url = available.DownloadUrl;
+        ThreadPool.QueueUserWorkItem(delegate(object state)
+        {
+            string file = null;
+            string error = null;
+            try { file = Updater.Download(url); }
+            catch (Exception ex) { error = ex.Message; }
+            ui.Post(delegate(object o)
+            {
+                if (file == null)
+                {
+                    updating = false;
+                    miUpdate.Enabled = true;
+                    miUpdate.Text = "Actualizar a RamCleaner " + Updater.Pretty(available.Version);
+                    Log("[update] descarga fallida: " + error);
+                    Balloon("No se pudo descargar la actualización. Inténtalo más tarde o descárgala desde GitHub.", ToolTipIcon.Warning, false);
+                    return;
+                }
+                Log("[update] instalando " + Updater.Pretty(available.Version) + " desde " + file);
+                try
+                {
+                    var psi = new ProcessStartInfo(file, "/SILENT /NORESTART /SP-");
+                    psi.UseShellExecute = true; // hereda la elevación de este proceso: sin segundo UAC
+                    Process.Start(psi);
+                }
+                catch (Exception ex)
+                {
+                    updating = false;
+                    miUpdate.Enabled = true;
+                    miUpdate.Text = "Actualizar a RamCleaner " + Updater.Pretty(available.Version);
+                    Log("[update] no se pudo iniciar el instalador: " + ex.Message);
+                    Balloon("No se pudo iniciar el instalador. Descárgalo manualmente desde GitHub.", ToolTipIcon.Warning, false);
+                    return;
+                }
+                Quit();
+            }, null);
+        });
     }
 
     ToolStripMenuItem CheckItem(string text, bool val, Action<bool> set)
@@ -299,6 +536,9 @@ class TrayApp : ApplicationContext
         miUsage.Text = txt;
         if (txt.Length > 63) txt = txt.Substring(0, 63);
         notify.Text = txt;
+
+        if (cfg.UpdateCheck && !checkingUpdate && !updating && DateTime.UtcNow >= nextUpdateCheck)
+            CheckForUpdates(false);
 
         if (cleaning) return;
         if (cfg.Threshold > 0 && pct >= cfg.Threshold && (DateTime.UtcNow - lastClean).TotalMinutes >= 5)
@@ -348,11 +588,10 @@ class TrayApp : ApplicationContext
                     (cfg.Notif == 2 && manual);
                 if (show)
                 {
-                    notify.BalloonTipTitle = "RamCleaner";
-                    notify.BalloonTipText = r.FreedMB > 0
+                    Balloon(r.FreedMB > 0
                         ? string.Format("Liberados {0} MB (uso {1}% → {2}%)", r.FreedMB, r.PctBefore, r.PctAfter)
-                        : string.Format("Sin cambio apreciable (uso {0}% → {1}%)", r.PctBefore, r.PctAfter);
-                    notify.ShowBalloonTip(3000);
+                        : string.Format("Sin cambio apreciable (uso {0}% → {1}%)", r.PctBefore, r.PctAfter),
+                        ToolTipIcon.Info, false);
                 }
                 cleaning = false;
             }, null);

@@ -1,0 +1,68 @@
+CONTRATO DE LICENCIA DE USUARIO FINAL (EULA)
+RamCleaner 1.1.0
+Última actualización: 16 de septiembre de 2026
+
+Lea atentamente este contrato antes de instalar o utilizar RamCleaner ("el Software"). Al seleccionar "Acepto el acuerdo" e instalar el Software, usted acepta quedar vinculado por estos términos. Si no está de acuerdo, cancele la instalación.
+
+
+1. LICENCIA
+
+El Software es de código abierto y se distribuye bajo la Licencia MIT (texto completo al final de este documento). Puede usarlo, copiarlo, modificarlo y redistribuirlo libremente, siempre que conserve el aviso de copyright y esta licencia. El código fuente está disponible en:
+
+    https://github.com/Eliuutho/RamCleaner
+
+
+2. QUÉ HACE EL SOFTWARE
+
+- RamCleanerTray: aplicación residente en la bandeja del sistema que muestra el uso de memoria RAM en tiempo real y permite liberar memoria de forma manual o automática (working sets de procesos, standby list, modified page list y caché de archivos del sistema, según la configuración elegida).
+- CpuWatch (componente opcional): vigilante sin interfaz que registra, en un archivo local, qué procesos consumían CPU cuando se produce un pico sostenido.
+
+
+3. PRIVILEGIOS DE ADMINISTRADOR
+
+Vaciar la standby list de Windows requiere privilegios de administrador. Por ese motivo el instalador y RamCleanerTray solicitan elevación (UAC). Si marca la opción "Iniciar con Windows", el instalador registra tareas programadas ("RamCleanerTray" y, si procede, "CpuWatch") para que el Software arranque con su sesión sin mostrar la ventana de UAC en cada inicio.
+
+
+4. ACTUALIZACIONES
+
+RamCleanerTray comprueba si existe una versión nueva al iniciarse (unos 30 segundos después) y cada 12 horas mientras está en ejecución. Para ello realiza una única consulta a la API pública de GitHub (api.github.com) sobre el repositorio del proyecto. Si hay una versión nueva se le avisa mediante una notificación y una opción en el menú; el instalador solo se descarga y ejecuta si usted lo confirma. La actualización se instala sobre la versión actual y conserva su configuración. Puede desactivar esta comprobación en cualquier momento desde el menú del icono de bandeja: "Actualizaciones > Avisar cuando haya una versión nueva".
+
+
+5. PRIVACIDAD
+
+La comprobación de actualizaciones descrita en el punto 4 es la única conexión a Internet que realiza el Software. En ella no se envía ningún dato personal ni identificador de su equipo; GitHub recibe únicamente su dirección IP y el nombre y versión del programa, como ocurre al visitar cualquier página web. El Software no recopila estadísticas ni envía información a terceros. La configuración (config.ini, CpuWatch.ini) y los registros (RamCleaner.log, CpuWatch.log) se guardan únicamente en la carpeta de instalación. Los registros pueden contener nombres de procesos que se ejecutaban en su equipo.
+
+
+6. USO BAJO SU PROPIA RESPONSABILIDAD
+
+Liberar memoria o vaciar cachés del sistema puede provocar que algunas aplicaciones tarden unos instantes más en responder mientras recuperan sus datos. El Software omite el proceso en primer plano para no interferir con juegos u otras aplicaciones activas, pero usted es responsable de la configuración que elija y de las consecuencias de su uso.
+
+
+7. DESINSTALACIÓN
+
+Puede desinstalar el Software desde "Configuración > Aplicaciones" de Windows o mediante el acceso "Desinstalar RamCleaner" del menú Inicio. La desinstalación cierra los procesos en ejecución, elimina las tareas programadas y borra los archivos instalados, incluidos configuración y registros.
+
+
+8. AUSENCIA DE GARANTÍA Y LIMITACIÓN DE RESPONSABILIDAD
+
+EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA, INCLUIDAS, ENTRE OTRAS, LAS GARANTÍAS DE COMERCIALIZACIÓN, IDONEIDAD PARA UN FIN DETERMINADO Y NO INFRACCIÓN. EN NINGÚN CASO EL AUTOR SERÁ RESPONSABLE DE RECLAMACIONES, DAÑOS U OTRAS RESPONSABILIDADES DERIVADAS DEL USO DEL SOFTWARE.
+
+
+9. MARCAS
+
+Windows es una marca registrada de Microsoft Corporation. RamCleaner es un proyecto independiente y no está afiliado ni respaldado por Microsoft.
+
+
+-------------------------------------------------------------------------------
+LICENCIA MIT
+-------------------------------------------------------------------------------
+
+Copyright (c) 2026 Eliuutho
+
+Se concede permiso, de forma gratuita, a cualquier persona que obtenga una copia de este software y de los archivos de documentación asociados (el "Software"), para utilizar el Software sin restricción, incluyendo sin limitación los derechos de usar, copiar, modificar, fusionar, publicar, distribuir, sublicenciar y/o vender copias del Software, y permitir a las personas a las que se les proporcione el Software hacer lo mismo, sujeto a las siguientes condiciones:
+
+El aviso de copyright anterior y este aviso de permiso se incluirán en todas las copias o partes sustanciales del Software.
+
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA, INCLUYENDO PERO NO LIMITADO A LAS GARANTÍAS DE COMERCIALIZACIÓN, IDONEIDAD PARA UN PROPÓSITO PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO LOS AUTORES O TITULARES DEL COPYRIGHT SERÁN RESPONSABLES DE NINGUNA RECLAMACIÓN, DAÑO U OTRA RESPONSABILIDAD, YA SEA EN UNA ACCIÓN CONTRACTUAL, AGRAVIO O DE OTRO MODO, QUE SURJA DE, O EN CONEXIÓN CON EL SOFTWARE O EL USO U OTRO TIPO DE ACCIONES EN EL SOFTWARE.
+
+(Traducción de cortesía. En caso de discrepancia prevalece el texto original en inglés incluido en el archivo LICENSE.)
