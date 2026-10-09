@@ -116,7 +116,9 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 ; CpuWatch no tiene interfaz: arranca en segundo plano al terminar
 Filename: "{app}\CpuWatch.exe"; Components: cpuwatch; Flags: nowait runhidden
 ; RamCleaner: casilla "Ejecutar" en la ultima pagina (o directo en instalacion silenciosa)
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; postinstall corre como el usuario original (sin elevar); el manifest pide admin, asi que
+; CreateProcess falla con 740. shellexec usa ShellExecute, que muestra el aviso de UAC.
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent shellexec
 Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
