@@ -251,6 +251,11 @@ class TrayApp : ApplicationContext
     Icon prevIcon;
     volatile bool cleaning;
     DateTime lastClean = DateTime.UtcNow;
+    // Umbral: limpia en cuanto el uso lo supera. Se re-arma al bajar del umbral; si sigue
+    // por encima tras limpiar, reintenta cada 5 min (limpiar en bucle trabaría el sistema).
+    bool thresholdArmed = true;
+    DateTime lastThresholdClean = DateTime.MinValue;
+    bool keepMenuOpen; // lo activa un clic en una opción para que el menú no se cierre
     Font fontDigits;
     StringFormat sfCenter;
     int iconSize;
@@ -331,6 +336,7 @@ class TrayApp : ApplicationContext
 
         var miStart = new ToolStripMenuItem("Iniciar con Windows");
         miStart.Checked = TaskExists();
+        miStart.Tag = OptionTag;
         miStart.Click += delegate
         {
             if (miStart.Checked)
@@ -365,7 +371,36 @@ class TrayApp : ApplicationContext
             catch { }
         }));
         menu.Items.Add(new ToolStripMenuItem("Salir", null, delegate { Quit(); }));
+        KeepOpenOnOptions(menu);
         return menu;
+    }
+
+    // WinForms cierra todo el menú al hacer clic en un elemento (antes incluso de lanzar su
+    // Click). Las opciones llevan OptionTag: ItemClicked llega antes del cierre y lo cancela.
+    // Las acciones (Limpiar, Abrir log, Salir...) sí cierran el menú.
+    static readonly object OptionTag = new object();
+
+    void KeepOpenOnOptions(ToolStripDropDown dd)
+    {
+        dd.ItemClicked += delegate(object s, ToolStripItemClickedEventArgs e)
+        {
+            if (e.ClickedItem.Tag == OptionTag) HoldMenu();
+        };
+        dd.Closing += delegate(object s, ToolStripDropDownClosingEventArgs e)
+        {
+            if (keepMenuOpen && e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true;
+        };
+        foreach (ToolStripItem it in dd.Items)
+        {
+            var mi = it as ToolStripMenuItem;
+            if (mi != null && mi.HasDropDownItems) KeepOpenOnOptions(mi.DropDown);
+        }
+    }
+
+    void HoldMenu()
+    {
+        keepMenuOpen = true;
+        ui.Post(delegate(object o) { keepMenuOpen = false; }, null); // tras procesar este clic
     }
 
     void Quit()
@@ -500,6 +535,7 @@ class TrayApp : ApplicationContext
         var mi = new ToolStripMenuItem(text);
         mi.Checked = val;
         mi.CheckOnClick = true;
+        mi.Tag = OptionTag;
         mi.CheckedChanged += delegate { set(mi.Checked); cfg.Save(); };
         return mi;
     }
@@ -512,6 +548,7 @@ class TrayApp : ApplicationContext
             int v = values[i];
             var mi = new ToolStripMenuItem(labels[i]);
             mi.Checked = v == current;
+            mi.Tag = OptionTag;
             mi.Click += delegate
             {
                 foreach (ToolStripMenuItem sib in parent.DropDownItems) sib.Checked = false;
@@ -540,9 +577,16 @@ class TrayApp : ApplicationContext
         if (cfg.UpdateCheck && !checkingUpdate && !updating && DateTime.UtcNow >= nextUpdateCheck)
             CheckForUpdates(false);
 
+        if (pct < cfg.Threshold) thresholdArmed = true;
         if (cleaning) return;
-        if (cfg.Threshold > 0 && pct >= cfg.Threshold && (DateTime.UtcNow - lastClean).TotalMinutes >= 5)
+        double sinceThreshold = (DateTime.UtcNow - lastThresholdClean).TotalMinutes;
+        if (cfg.Threshold > 0 && pct >= cfg.Threshold &&
+            (thresholdArmed ? sinceThreshold >= 1 : sinceThreshold >= 5))
+        {
+            thresholdArmed = false;
+            lastThresholdClean = DateTime.UtcNow;
             StartClean(string.Format("auto {0}%", pct));
+        }
         else if (cfg.IntervalMin > 0 && (DateTime.UtcNow - lastClean).TotalMinutes >= cfg.IntervalMin)
             StartClean("intervalo");
     }
