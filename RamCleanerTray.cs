@@ -27,7 +27,7 @@ using System.Windows.Forms;
 static class AppInfo
 {
     // Única fuente de la versión: installer\build.ps1 la lee de aquí para nombrar y versionar el Setup.
-    public const string Version = "1.1.0";
+    public const string Version = "1.1.1";
     public const string Repo = "https://github.com/Eliuutho/RamCleaner";
 }
 
