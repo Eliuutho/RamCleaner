@@ -6,7 +6,7 @@
 
 #define MyAppName "RamCleaner"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.1.1"
 #endif
 #define MyAppPublisher "Eliuutho"
 #define MyAppURL "https://github.com/Eliuutho/RamCleaner"
